@@ -9,7 +9,7 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17120f;--panel:#221b17;--ink:#f4ebe2;--muted:#b3a497;--line:#3a2f28;--red:#e2574f;--green:#3fa872;--gold:#e8b14a;--paper:#ffffff}}
 :root[data-theme="dark"]{--bg:#17120f;--panel:#221b17;--ink:#f4ebe2;--muted:#b3a497;--line:#3a2f28;--red:#e2574f;--green:#3fa872;--gold:#e8b14a;--paper:#ffffff}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif}
+body{-webkit-tap-highlight-color:transparent;margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif}
 </style>
 </head>
 <body>
@@ -47,10 +47,10 @@ button:disabled{opacity:.5;cursor:default}
 .slip b{color:var(--red)}
 .peek{display:block;width:100%;background:var(--paper);border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0}
 .peeknote{font-size:13px;color:var(--muted);margin:0 0 4px}
-.board{display:block;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;touch-action:none;cursor:crosshair}
+.board{display:block;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;touch-action:none;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .board.solo{border-radius:10px}
 .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
-.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw{width:36px;height:36px;border-radius:50%;border:2px solid var(--line);padding:0}
 .sw.on{outline:3px solid var(--ink);outline-offset:1px}
 .timer{font-variant-numeric:tabular-nums;font-weight:700}
 .toy{display:block;width:100%;max-width:420px;margin:10px auto;background:var(--paper);border-radius:12px;border:1px solid var(--line)}
@@ -66,7 +66,7 @@ button:disabled{opacity:.5;cursor:default}
 <ol class="how">
 <li>Every toy is split into slices, top to bottom. Each elf draws one slice per turn.</li>
 <li>You'll see the toy's name, which part you're on, and only the bottom edge of the slice above you. Line your drawing up with it.</li>
-<li>Pass the device after each turn so nobody peeks.</li>
+<li>Pass the device after each turn so nobody peeks. A tablet with a stylus works best: pen pressure changes the line weight, and a palm resting on the screen leaves no marks.</li>
 <li>When every slice is done, the toys are revealed in full. Vote to ship each one or send it to the scrap bin.</li>
 </ol>
 
@@ -254,13 +254,28 @@ $("fill").onclick=function(){
 };
 function blank(){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,board.width,board.height)}
 function pos(e){var r=board.getBoundingClientRect();return{x:(e.clientX-r.left)*board.width/r.width,y:(e.clientY-r.top)*board.height/r.height}}
+var penSeen=false,active=null;
+function width(e){
+ var base=+$("size").value*(erasing?2:1);
+ if(e.pointerType==="pen"&&e.pressure>0)return base*(0.35+e.pressure*1.3);
+ return base;
+}
 board.addEventListener("pointerdown",function(e){
- e.preventDefault();board.setPointerCapture(e.pointerId);snap();drawing=true;last=pos(e);stroke(last,last);
+ if(e.pointerType==="pen")penSeen=true;
+ if(penSeen&&e.pointerType==="touch")return; // palm rejection once a stylus is in use
+ if(active!==null)return;
+ e.preventDefault();active=e.pointerId;board.setPointerCapture(e.pointerId);snap();drawing=true;
+ last=pos(e);last.w=width(e);stroke(last,last);
 });
-board.addEventListener("pointermove",function(e){if(!drawing)return;var p=pos(e);stroke(last,p);last=p});
-["pointerup","pointercancel","pointerleave"].forEach(function(ev){board.addEventListener(ev,function(){drawing=false})});
+board.addEventListener("pointermove",function(e){
+ if(!drawing||e.pointerId!==active)return;e.preventDefault();
+ var evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];if(!evs.length)evs=[e];
+ evs.forEach(function(ev){var p=pos(ev);p.w=width(ev);stroke(last,p);last=p});
+});
+["pointerup","pointercancel"].forEach(function(ev){board.addEventListener(ev,function(e){if(e.pointerId===active){drawing=false;active=null}})});
+board.addEventListener("touchstart",function(e){e.preventDefault()},{passive:false});
 function stroke(a,b){
- ctx.strokeStyle=erasing?"#ffffff":color;ctx.lineWidth=+$("size").value*(erasing?2:1);ctx.lineCap="round";ctx.lineJoin="round";
+ ctx.strokeStyle=erasing?"#ffffff":color;ctx.lineWidth=(a.w+b.w)/2;ctx.lineCap="round";ctx.lineJoin="round";
  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
 }
 
