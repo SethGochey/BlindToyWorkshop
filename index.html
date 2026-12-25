@@ -65,7 +65,7 @@ button:disabled{opacity:.5;cursor:default}
 <h2>How the shift works</h2>
 <ol class="how">
 <li>Every toy is split into slices, top to bottom. Each elf draws one slice per turn.</li>
-<li>You'll see the toy's name, which part you're on, and only the bottom edge of the slice above you. Line your drawing up with it.</li>
+<li>You'll only know what kind of toy it is, like a vehicle or a stuffed animal, and roughly where your slice sits. You'll also see a thin strip from the bottom of the slice above. Line your drawing up with it.</li>
 <li>Pass the device after each turn so nobody peeks. A tablet with a stylus works best: pen pressure changes the line weight, and a palm resting on the screen leaves no marks.</li>
 <li>When every slice is done, the toys are revealed in full. Vote to ship each one or send it to the scrap bin.</li>
 </ol>
@@ -82,7 +82,7 @@ button:disabled{opacity:.5;cursor:default}
 <div><label for="timer">Time per slice</label><select id="timer"><option value="0">No timer</option><option value="45">45 seconds</option><option value="60" selected>60 seconds</option><option value="90">90 seconds</option></select></div>
 </div>
 
-<label class="check"><input type="checkbox" id="misprint"> <span><b>Misprinted blueprints.</b> Now and then an elf gets a slip for the wrong toy and doesn't know it. Revealed at the end.</span></label>
+<label class="check"><input type="checkbox" id="misprint"> <span><b>Misprinted blueprints.</b> Now and then an elf gets an order for the wrong kind of toy and doesn't know it. Revealed at the end.</span></label>
 
 <p id="setupErr" class="muted" style="color:var(--red)"></p>
 <button id="start" class="primary" type="button" style="width:100%;margin-top:6px">Start the shift</button>
@@ -134,20 +134,20 @@ button:disabled{opacity:.5;cursor:default}
 <script>
 (function(){
 var TOYS=[
- {name:"Robot",parts:["antenna and head","neck and shoulders","chest with buttons","hips and upper legs","legs and big boots"]},
- {name:"Teddy bear",parts:["ears and top of head","face","arms and tummy","bottom and stubby legs","feet"]},
- {name:"Rocking horse",parts:["ears and mane","head and neck","saddle and body","legs","the rockers"]},
- {name:"Rocket ship",parts:["nose cone","window and porthole","middle with the logo","fins","flames out the bottom"]},
- {name:"Jack-in-the-box",parts:["jester hat","grinning face","collar and spring","top of the box","box with the crank"]},
- {name:"Ballerina doll",parts:["hair bun","face","arms and top","tutu","legs and pointe shoes"]},
- {name:"Dinosaur",parts:["head and teeth","long neck","spiky back and body","legs","feet and tail tip"]},
- {name:"Snowman plush",parts:["top hat","face and carrot nose","scarf","middle snowball","bottom snowball"]},
- {name:"Toy soldier",parts:["tall furry hat","face and chin strap","jacket and belt","trousers","boots"]},
- {name:"Penguin",parts:["top of head","eyes and beak","flippers","round belly","orange feet"]},
- {name:"Giraffe",parts:["horns and ears","head","very long neck","spotted body","legs and hooves"]},
- {name:"Wind-up mouse",parts:["ears","whiskers and nose","body","wheels","wind-up key and tail"]}
+ {name:"Vehicle",a:"a vehicle"},
+ {name:"Action figure",a:"an action figure"},
+ {name:"Stuffed animal",a:"a stuffed animal"},
+ {name:"Doll",a:"a doll"},
+ {name:"Robot",a:"a robot"},
+ {name:"Creature",a:"a creature"},
+ {name:"Musical toy",a:"a musical toy"},
+ {name:"Ride-on toy",a:"a ride-on toy"},
+ {name:"Wind-up toy",a:"a wind-up toy"},
+ {name:"Bath toy",a:"a bath toy"},
+ {name:"Pull toy",a:"a pull toy"},
+ {name:"Playset",a:"a playset"}
 ];
-var PICK={3:[0,2,4],4:[0,1,2,4],5:[0,1,2,3,4]};
+var SPOTS={3:["the top","the middle","the bottom"],4:["the top","the upper middle","the lower middle","the bottom"],5:["the very top","the upper part","the middle","the lower part","the very bottom"]};
 var COLORS=["#222222","#ffffff","#c8312b","#e8742a","#f2c12e","#2f9e57","#2a7fd4","#7a4bd1","#e76fa8","#8a5a3b","#9aa3ab"];
 var QC=[
  "Santa looked at it for a long time and then asked for a moment alone.",
@@ -200,11 +200,11 @@ function newShift(players){
  var toyCount=+$("toyCount").value,strips=+$("strips").value,mis=$("misprint").checked;
  var pool=shuffle(TOYS.slice()),toys=[];
  for(var t=0;t<toyCount;t++){
-  var toy=pool[t%pool.length],idx=PICK[strips],slips=[];
+  var toy=pool[t%pool.length],slips=[];
   for(var s=0;s<strips;s++){
    var shown=toy;
    if(mis&&s>0&&Math.random()<0.3){var others=TOYS.filter(function(x){return x!==toy});shown=others[Math.floor(Math.random()*others.length)]}
-   slips.push({toy:shown.name,part:shown.parts[idx[s]],misprint:shown!==toy});
+   slips.push({toy:shown.name,a:shown.a,misprint:shown!==toy});
   }
   toys.push({name:toy.name,slips:slips,images:[],makers:[],vote:null});
  }
@@ -284,10 +284,10 @@ function loadImg(src){return new Promise(function(res){var i=new Image();i.onloa
 function startTurn(){
  var tr=state.turns[state.i],toy=state.toys[tr.t],slip=toy.slips[tr.s];
  history=[];blank();
- var where=tr.s===0?"the top":(tr.s===state.strips-1?"the bottom":"slice "+(tr.s+1)+" of "+state.strips);
+ var where=SPOTS[state.strips][tr.s];
  $("slip").innerHTML="";
  var a=document.createElement("div");a.innerHTML="Work order: <b></b>";a.querySelector("b").textContent=slip.toy.toUpperCase();
- var b=document.createElement("div");b.textContent="You're building "+where+": the "+slip.part+".";
+ var b=document.createElement("div");b.textContent="You're building "+where+". What that means is up to you.";
  var c=document.createElement("div");c.className="muted";c.style.fontSize="14px";
  c.textContent=tr.s===state.strips-1?"Fill the slice and stay inside it. This is the end of the line.":"Draw right down to the bottom edge so the next elf has something to connect to.";
  $("slip").appendChild(a);$("slip").appendChild(b);$("slip").appendChild(c);
@@ -344,7 +344,7 @@ function showReveal(){
     var q=document.createElement("p");q.className="quote";q.textContent=quotes[k%quotes.length];card.appendChild(q);
     var cr=document.createElement("p");cr.className="credits";
     cr.textContent="Built top to bottom by "+toy.makers.join(", ")+".";card.appendChild(cr);
-    var mis=toy.slips.map(function(s,i){return s.misprint?toy.makers[i]+" was handed a blueprint for a "+s.toy.toLowerCase()+" ("+s.part+")":null}).filter(Boolean);
+    var mis=toy.slips.map(function(s,i){return s.misprint?toy.makers[i]+" was working from an order for "+s.a:null}).filter(Boolean);
     if(mis.length){var m=document.createElement("p");m.className="credits";m.style.color="var(--red)";m.textContent="Misprint! "+mis.join(". ")+".";card.appendChild(m)}
     var row=document.createElement("div");row.className="row";
     var ship=document.createElement("button");ship.type="button";ship.className="go";ship.textContent="Load it on the sleigh";
