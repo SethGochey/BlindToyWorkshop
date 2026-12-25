@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind Toy Workshop</title>
+<style>
+:root{--bg:#fbf6ef;--panel:#ffffff;--ink:#2a1d17;--muted:#7a6a60;--line:#e6d9cc;--red:#c8312b;--green:#1f7a4d;--gold:#d99a1e;--paper:#ffffff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17120f;--panel:#221b17;--ink:#f4ebe2;--muted:#b3a497;--line:#3a2f28;--red:#e2574f;--green:#3fa872;--gold:#e8b14a;--paper:#ffffff}}
+:root[data-theme="dark"]{--bg:#17120f;--panel:#221b17;--ink:#f4ebe2;--muted:#b3a497;--line:#3a2f28;--red:#e2574f;--green:#3fa872;--gold:#e8b14a;--paper:#ffffff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif}
+</style>
+</head>
+<body>
+<header>
+<div style="max-width:760px;margin:0 auto;padding:28px 16px 8px">
+<p style="margin:0;color:var(--red);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px">Santa's Workshop · Night Shift</p>
+<h1 style="margin:4px 0 8px;font-size:34px;line-height:1.15">Blind Toy Workshop</h1>
+<p style="margin:0;color:var(--muted)">A pass-the-device party game for 3 to 8 elves. Every toy is built in slices, and each elf draws one slice while seeing only a sliver of the slice above. Nobody sees the whole toy until it rolls off the line, usually as something deeply upsetting.</p>
+</div>
+</header>
+
+<style>
+.wrap{max-width:760px;margin:0 auto;padding:8px 16px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.card h2{margin:0 0 10px;font-size:20px}
+.how{margin:0;padding-left:20px}
+.how li{margin:4px 0}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.names{display:grid;gap:8px}
+.namerow{display:flex;gap:8px}
+.namerow input{flex:1}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 14px}
+button.primary{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button.go{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:14px}
+.check input{margin-top:5px}
+.muted{color:var(--muted)}
+.big{font-size:22px;font-weight:700}
+.center{text-align:center}
+.slip{border:2px dashed var(--gold);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.slip b{color:var(--red)}
+.peek{display:block;width:100%;background:var(--paper);border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0}
+.peeknote{font-size:13px;color:var(--muted);margin:0 0 4px}
+.board{display:block;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;touch-action:none;cursor:crosshair}
+.board.solo{border-radius:10px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw.on{outline:3px solid var(--ink);outline-offset:1px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}
+.toy{display:block;width:100%;max-width:420px;margin:10px auto;background:var(--paper);border-radius:12px;border:1px solid var(--line)}
+.credits{font-size:14px;color:var(--muted)}
+.quote{font-style:italic;margin:8px 0}
+.tally{font-weight:700}
+[hidden]{display:none!important}
+</style>
+<main class="wrap">
+
+<section id="setup" class="card">
+<h2>How the shift works</h2>
+<ol class="how">
+<li>Every toy is split into slices, top to bottom. Each elf draws one slice per turn.</li>
+<li>You'll see the toy's name, which part you're on, and only the bottom edge of the slice above you. Line your drawing up with it.</li>
+<li>Pass the device after each turn so nobody peeks.</li>
+<li>When every slice is done, the toys are revealed in full. Vote to ship each one or send it to the scrap bin.</li>
+</ol>
+
+<label for="n0">Elves on shift</label>
+<div id="names" class="names"></div>
+<div class="row" style="margin-top:8px">
+<button id="addElf" type="button">Add an elf</button>
+</div>
+
+<div class="row">
+<div><label for="toyCount">Toys to build</label><select id="toyCount"></select></div>
+<div><label for="strips">Slices per toy</label><select id="strips"><option>3</option><option selected>4</option><option>5</option></select></div>
+<div><label for="timer">Time per slice</label><select id="timer"><option value="0">No timer</option><option value="45">45 seconds</option><option value="60" selected>60 seconds</option><option value="90">90 seconds</option></select></div>
+</div>
+
+<label class="check"><input type="checkbox" id="misprint"> <span><b>Misprinted blueprints.</b> Now and then an elf gets a slip for the wrong toy and doesn't know it. Revealed at the end.</span></label>
+
+<p id="setupErr" class="muted" style="color:var(--red)"></p>
+<button id="start" class="primary" type="button" style="width:100%;margin-top:6px">Start the shift</button>
+</section>
+
+<section id="pass" class="card center" hidden>
+<p class="muted" id="passProgress"></p>
+<p class="big" id="passName"></p>
+<p class="muted">Everyone else, eyes on the cocoa.</p>
+<button id="ready" class="go" type="button">I'm ready, show me my slice</button>
+</section>
+
+<section id="draw" class="card" hidden>
+<div class="slip" id="slip"></div>
+<p class="peeknote" id="peeknote"></p>
+<canvas id="peek" class="peek" width="800" height="28"></canvas>
+<canvas id="board" class="board" width="800" height="260"></canvas>
+<div class="tools" id="palette"></div>
+<div class="tools">
+<label style="margin:0;font-weight:400">Brush <input id="size" type="range" min="2" max="30" value="7"></label>
+<button id="eraser" type="button">Eraser</button>
+<button id="fill" type="button">Fill background</button>
+<button id="undo" type="button">Undo</button>
+<button id="clear" type="button">Clear</button>
+<span style="flex:1"></span>
+<span class="timer" id="clock"></span>
+</div>
+<button id="done" class="primary" type="button" style="width:100%">Send it down the line</button>
+</section>
+
+<section id="reveal" hidden>
+<div class="card center">
+<p class="muted" style="margin:0">Quality control</p>
+<p class="big" style="margin:4px 0">The toys are off the line</p>
+<p class="muted" style="margin:0">Gather round. Reveal them one at a time.</p>
+</div>
+<div id="toys"></div>
+<div class="card center" id="final" hidden>
+<p class="big" id="finalLine"></p>
+<div class="row">
+<button id="again" class="primary" type="button">Another shift, same elves</button>
+<button id="newCrew" type="button">Change the crew</button>
+</div>
+</div>
+</section>
+
+</main>
+
+<script>
+(function(){
+var TOYS=[
+ {name:"Robot",parts:["antenna and head","neck and shoulders","chest with buttons","hips and upper legs","legs and big boots"]},
+ {name:"Teddy bear",parts:["ears and top of head","face","arms and tummy","bottom and stubby legs","feet"]},
+ {name:"Rocking horse",parts:["ears and mane","head and neck","saddle and body","legs","the rockers"]},
+ {name:"Rocket ship",parts:["nose cone","window and porthole","middle with the logo","fins","flames out the bottom"]},
+ {name:"Jack-in-the-box",parts:["jester hat","grinning face","collar and spring","top of the box","box with the crank"]},
+ {name:"Ballerina doll",parts:["hair bun","face","arms and top","tutu","legs and pointe shoes"]},
+ {name:"Dinosaur",parts:["head and teeth","long neck","spiky back and body","legs","feet and tail tip"]},
+ {name:"Snowman plush",parts:["top hat","face and carrot nose","scarf","middle snowball","bottom snowball"]},
+ {name:"Toy soldier",parts:["tall furry hat","face and chin strap","jacket and belt","trousers","boots"]},
+ {name:"Penguin",parts:["top of head","eyes and beak","flippers","round belly","orange feet"]},
+ {name:"Giraffe",parts:["horns and ears","head","very long neck","spotted body","legs and hooves"]},
+ {name:"Wind-up mouse",parts:["ears","whiskers and nose","body","wheels","wind-up key and tail"]}
+];
+var PICK={3:[0,2,4],4:[0,1,2,4],5:[0,1,2,3,4]};
+var COLORS=["#222222","#ffffff","#c8312b","#e8742a","#f2c12e","#2f9e57","#2a7fd4","#7a4bd1","#e76fa8","#8a5a3b","#9aa3ab"];
+var QC=[
+ "Santa looked at it for a long time and then asked for a moment alone.",
+ "Mrs. Claus says it's \"technically a toy.\"",
+ "The reindeer refuse to load it onto the sleigh.",
+ "It passed the safety test. Nobody knows how.",
+ "Rudy from Accounting wants one for himself, which worries everyone.",
+ "It hummed on its own once. We've decided not to talk about it.",
+ "A child somewhere asked for exactly this. We're checking the list twice.",
+ "The elf union has filed a formal complaint.",
+ "Santa called it \"bold\" and \"a choice.\"",
+ "It has a lot of personality. Possibly several.",
+ "We tried to box it. It didn't want to be boxed.",
+ "Honestly? It's better than last year's batch."
+];
+var $=function(id){return document.getElementById(id)};
+var state=null;
+
+/* ---------- setup ---------- */
+var namesEl=$("names");
+var saved=[];
+try{saved=JSON.parse(localStorage.getItem("btw-elves")||"[]")}catch(e){}
+if(!saved.length)saved=["","",""];
+function nameRow(v){
+ var d=document.createElement("div");d.className="namerow";
+ var i=document.createElement("input");i.type="text";i.maxLength=20;i.placeholder="Elf name";i.value=v||"";
+ var x=document.createElement("button");x.type="button";x.textContent="Remove";x.setAttribute("aria-label","Remove elf");
+ x.onclick=function(){if(namesEl.children.length>3){d.remove();refreshCounts()}};
+ i.oninput=refreshCounts;
+ d.appendChild(i);d.appendChild(x);namesEl.appendChild(d);
+}
+saved.forEach(nameRow);
+namesEl.querySelector("input").id="n0";
+$("addElf").onclick=function(){if(namesEl.children.length<8){nameRow("");refreshCounts()}};
+function elfNames(){
+ var out=[];namesEl.querySelectorAll("input").forEach(function(i,k){out.push(i.value.trim()||("Elf "+(k+1)))});return out;
+}
+function refreshCounts(){
+ var n=namesEl.children.length,sel=$("toyCount"),cur=+sel.value||Math.min(n,4);
+ sel.innerHTML="";
+ for(var k=1;k<=n;k++){var o=document.createElement("option");o.value=k;o.textContent=k+(k===1?" toy":" toys");sel.appendChild(o)}
+ sel.value=Math.min(cur,n);
+ $("addElf").disabled=n>=8;
+}
+refreshCounts();
+
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+
+function newShift(players){
+ var toyCount=+$("toyCount").value,strips=+$("strips").value,mis=$("misprint").checked;
+ var pool=shuffle(TOYS.slice()),toys=[];
+ for(var t=0;t<toyCount;t++){
+  var toy=pool[t%pool.length],idx=PICK[strips],slips=[];
+  for(var s=0;s<strips;s++){
+   var shown=toy;
+   if(mis&&s>0&&Math.random()<0.3){var others=TOYS.filter(function(x){return x!==toy});shown=others[Math.floor(Math.random()*others.length)]}
+   slips.push({toy:shown.name,part:shown.parts[idx[s]],misprint:shown!==toy});
+  }
+  toys.push({name:toy.name,slips:slips,images:[],makers:[],vote:null});
+ }
+ // offset so each toy starts with a different elf
+ var turns=[];
+ for(var s2=0;s2<strips;s2++)for(var t2=0;t2<toyCount;t2++)turns.push({t:t2,s:s2,p:(t2+s2)%players.length});
+ state={players:players,toys:toys,strips:strips,timer:+$("timer").value,turns:turns,i:0};
+}
+
+$("start").onclick=function(){
+ var p=elfNames();
+ localStorage.setItem("btw-elves",JSON.stringify(p));
+ newShift(p);showPass();
+};
+
+/* ---------- screens ---------- */
+function show(id){["setup","pass","draw","reveal"].forEach(function(s){$(s).hidden=s!==id});window.scrollTo(0,0)}
+function showPass(){
+ var tr=state.turns[state.i];
+ $("passProgress").textContent="Slice "+(state.i+1)+" of "+state.turns.length;
+ $("passName").textContent="Pass the device to "+state.players[tr.p];
+ show("pass");
+}
+$("ready").onclick=startTurn;
+
+/* ---------- drawing ---------- */
+var board=$("board"),ctx=board.getContext("2d"),peek=$("peek"),pctx=peek.getContext("2d");
+var color=COLORS[0],erasing=false,history=[],drawing=false,last=null,tick=null,left=0;
+var pal=$("palette");
+COLORS.forEach(function(c,k){
+ var b=document.createElement("button");b.type="button";b.className="sw"+(k===0?" on":"");b.style.background=c;b.setAttribute("aria-label","Color "+c);
+ b.onclick=function(){color=c;erasing=false;$("eraser").classList.remove("primary");pal.querySelectorAll(".sw").forEach(function(x){x.classList.remove("on")});b.classList.add("on")};
+ pal.appendChild(b);
+});
+$("eraser").onclick=function(){erasing=!erasing;this.classList.toggle("primary",erasing)};
+function snap(){history.push(ctx.getImageData(0,0,board.width,board.height));if(history.length>25)history.shift()}
+$("undo").onclick=function(){if(history.length)ctx.putImageData(history.pop(),0,0)};
+$("clear").onclick=function(){snap();blank()};
+$("fill").onclick=function(){
+ if(erasing)return;snap();
+ var img=ctx.getImageData(0,0,board.width,board.height);
+ var tmp=document.createElement("canvas");tmp.width=board.width;tmp.height=board.height;var t=tmp.getContext("2d");
+ t.fillStyle=color;t.fillRect(0,0,tmp.width,tmp.height);
+ var bg=t.getImageData(0,0,tmp.width,tmp.height),d=img.data,b=bg.data;
+ for(var k=0;k<d.length;k+=4){ if(d[k]>245&&d[k+1]>245&&d[k+2]>245){d[k]=b[k];d[k+1]=b[k+1];d[k+2]=b[k+2]} }
+ ctx.putImageData(img,0,0);
+};
+function blank(){ctx.fillStyle="#ffffff";ctx.fillRect(0,0,board.width,board.height)}
+function pos(e){var r=board.getBoundingClientRect();return{x:(e.clientX-r.left)*board.width/r.width,y:(e.clientY-r.top)*board.height/r.height}}
+board.addEventListener("pointerdown",function(e){
+ e.preventDefault();board.setPointerCapture(e.pointerId);snap();drawing=true;last=pos(e);stroke(last,last);
+});
+board.addEventListener("pointermove",function(e){if(!drawing)return;var p=pos(e);stroke(last,p);last=p});
+["pointerup","pointercancel","pointerleave"].forEach(function(ev){board.addEventListener(ev,function(){drawing=false})});
+function stroke(a,b){
+ ctx.strokeStyle=erasing?"#ffffff":color;ctx.lineWidth=+$("size").value*(erasing?2:1);ctx.lineCap="round";ctx.lineJoin="round";
+ ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+}
+
+function loadImg(src){return new Promise(function(res){var i=new Image();i.onload=function(){res(i)};i.src=src})}
+
+function startTurn(){
+ var tr=state.turns[state.i],toy=state.toys[tr.t],slip=toy.slips[tr.s];
+ history=[];blank();
+ var where=tr.s===0?"the top":(tr.s===state.strips-1?"the bottom":"slice "+(tr.s+1)+" of "+state.strips);
+ $("slip").innerHTML="";
+ var a=document.createElement("div");a.innerHTML="Work order: <b></b>";a.querySelector("b").textContent=slip.toy.toUpperCase();
+ var b=document.createElement("div");b.textContent="You're building "+where+": the "+slip.part+".";
+ var c=document.createElement("div");c.className="muted";c.style.fontSize="14px";
+ c.textContent=tr.s===state.strips-1?"Fill the slice and stay inside it. This is the end of the line.":"Draw right down to the bottom edge so the next elf has something to connect to.";
+ $("slip").appendChild(a);$("slip").appendChild(b);$("slip").appendChild(c);
+ if(tr.s===0){
+  peek.hidden=true;board.classList.add("solo");
+  $("peeknote").textContent="You're first on this toy. Nothing above you.";
+ }else{
+  peek.hidden=false;board.classList.remove("solo");
+  $("peeknote").textContent="All you can see of the slice above:";
+  pctx.fillStyle="#fff";pctx.fillRect(0,0,peek.width,peek.height);
+  loadImg(toy.images[tr.s-1]).then(function(img){pctx.drawImage(img,0,img.height-peek.height,img.width,peek.height,0,0,peek.width,peek.height)});
+ }
+ show("draw");
+ clearInterval(tick);
+ if(state.timer){
+  left=state.timer;renderClock();
+  tick=setInterval(function(){left--;renderClock();if(left<=0){clearInterval(tick);submit()}},1000);
+ }else $("clock").textContent="";
+}
+function renderClock(){$("clock").textContent=left+"s";$("clock").style.color=left<=10?"var(--red)":""}
+
+function submit(){
+ clearInterval(tick);drawing=false;
+ var tr=state.turns[state.i],toy=state.toys[tr.t];
+ toy.images[tr.s]=board.toDataURL("image/png");
+ toy.makers[tr.s]=state.players[tr.p];
+ state.i++;
+ if(state.i<state.turns.length)showPass();else showReveal();
+}
+$("done").onclick=submit;
+
+/* ---------- reveal ---------- */
+function stitch(toy){
+ return Promise.all(toy.images.map(loadImg)).then(function(imgs){
+  var c=document.createElement("canvas");c.width=800;c.height=260*imgs.length;var x=c.getContext("2d");
+  imgs.forEach(function(im,k){x.drawImage(im,0,k*260)});
+  return c;
+ });
+}
+function showReveal(){
+ var wrap=$("toys");wrap.innerHTML="";$("final").hidden=true;
+ var quotes=shuffle(QC.slice()),shown=0;
+ show("reveal");
+ state.toys.forEach(function(toy,k){
+  var card=document.createElement("div");card.className="card center";
+  var h=document.createElement("h2");h.textContent="Toy "+(k+1)+": "+toy.name;
+  var btn=document.createElement("button");btn.type="button";btn.className="go";btn.textContent="Unwrap it";
+  card.appendChild(h);card.appendChild(btn);wrap.appendChild(card);
+  btn.onclick=function(){
+   btn.remove();
+   stitch(toy).then(function(c){
+    var img=document.createElement("img");img.className="toy";img.alt=toy.name+" drawn by "+toy.makers.join(", ");img.src=c.toDataURL("image/png");
+    card.appendChild(img);
+    var q=document.createElement("p");q.className="quote";q.textContent=quotes[k%quotes.length];card.appendChild(q);
+    var cr=document.createElement("p");cr.className="credits";
+    cr.textContent="Built top to bottom by "+toy.makers.join(", ")+".";card.appendChild(cr);
+    var mis=toy.slips.map(function(s,i){return s.misprint?toy.makers[i]+" was handed a blueprint for a "+s.toy.toLowerCase()+" ("+s.part+")":null}).filter(Boolean);
+    if(mis.length){var m=document.createElement("p");m.className="credits";m.style.color="var(--red)";m.textContent="Misprint! "+mis.join(". ")+".";card.appendChild(m)}
+    var row=document.createElement("div");row.className="row";
+    var ship=document.createElement("button");ship.type="button";ship.className="go";ship.textContent="Load it on the sleigh";
+    var scrap=document.createElement("button");scrap.type="button";scrap.textContent="Scrap bin";
+    function vote(v){toy.vote=v;ship.disabled=scrap.disabled=true;var t=document.createElement("p");t.className="tally";t.textContent=v==="ship"?"Headed for a chimney near you.":"Into the scrap bin it goes.";card.insertBefore(t,row);checkDone()}
+    ship.onclick=function(){vote("ship")};scrap.onclick=function(){vote("scrap")};
+    row.appendChild(ship);row.appendChild(scrap);card.appendChild(row);
+   });
+  };
+ });
+}
+function checkDone(){
+ if(state.toys.some(function(t){return!t.vote}))return;
+ var shipped=state.toys.filter(function(t){return t.vote==="ship"}).length,n=state.toys.length;
+ $("finalLine").textContent=shipped===n?"Every toy shipped. Santa is concerned but proud.":shipped===0?"Nothing shipped. The scrap bin is full and making noises.":shipped+" of "+n+" toys shipped. Good enough for the night shift.";
+ $("final").hidden=false;$("final").scrollIntoView({behavior:"smooth"});
+}
+$("again").onclick=function(){newShift(state.players);showPass()};
+$("newCrew").onclick=function(){show("setup")};
+})();
+</script>
+</body>
+</html>
