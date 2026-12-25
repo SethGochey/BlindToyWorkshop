@@ -1,6 +1,6 @@
 # Blind Toy Workshop
 
-A pass-the-device party game for 3 to 8 players. You're elves on Santa's night shift, building toys in slices from top to bottom. Each elf draws one slice while seeing only a thin strip of the slice above, so nobody sees the whole toy until the reveal.
+A pass-the-device party game for 2 to 8 players. You're elves on Santa's night shift, building toys in slices from top to bottom. Each elf draws one slice while seeing only a thin strip of the slice above, so nobody sees the whole toy until the reveal.
 
 ## Play
 

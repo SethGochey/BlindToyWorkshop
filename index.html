@@ -17,7 +17,7 @@ body{-webkit-tap-highlight-color:transparent;margin:0;background:var(--bg);color
 <div style="max-width:760px;margin:0 auto;padding:28px 16px 8px">
 <p style="margin:0;color:var(--red);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px">Santa's Workshop · Night Shift</p>
 <h1 style="margin:4px 0 8px;font-size:34px;line-height:1.15">Blind Toy Workshop</h1>
-<p style="margin:0;color:var(--muted)">A pass-the-device party game for 3 to 8 elves. Every toy is built in slices, and each elf draws one slice while seeing only a sliver of the slice above. Nobody sees the whole toy until it rolls off the line, usually as something deeply upsetting.</p>
+<p style="margin:0;color:var(--muted)">A pass-the-device party game for 2 to 8 elves. Every toy is built in slices, and each elf draws one slice while seeing only a sliver of the slice above. Nobody sees the whole toy until it rolls off the line, usually as something deeply upsetting.</p>
 </div>
 </header>
 
@@ -175,7 +175,7 @@ function nameRow(v){
  var d=document.createElement("div");d.className="namerow";
  var i=document.createElement("input");i.type="text";i.maxLength=20;i.placeholder="Elf name";i.value=v||"";
  var x=document.createElement("button");x.type="button";x.textContent="Remove";x.setAttribute("aria-label","Remove elf");
- x.onclick=function(){if(namesEl.children.length>3){d.remove();refreshCounts()}};
+ x.onclick=function(){if(namesEl.children.length>2){d.remove();refreshCounts()}};
  i.oninput=refreshCounts;
  d.appendChild(i);d.appendChild(x);namesEl.appendChild(d);
 }
