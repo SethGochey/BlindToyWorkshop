@@ -9,6 +9,7 @@ Open `index.html` in a browser. It's a single file with no build step and no dep
 ## How it works
 
 - Pick the number of toys, slices per toy (3 to 5), and an optional timer per slice.
+- Built for a tablet with a stylus: pen pressure sets line weight and palm touches are ignored.
 - A "pass the device" screen between turns keeps drawings hidden.
 - Optional misprinted blueprints mode gives some elves the work order for the wrong toy, revealed at the end.
 - At the end, each toy is unwrapped and the group votes to load it on the sleigh or send it to the scrap bin.
